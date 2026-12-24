@@ -97,12 +97,19 @@ function runnerData(queue, states, found, files, barred) {
   waiting.sort((a, b) => a.priority - b.priority);
   return { runs, waiting, off, count, barred };
 }
+/* Optional parts of a record that turn a run into a readable finding. Anything malformed is left out. */
+function findingData(r) {
+  const t = v => typeof v === 'string' ? v : null, num = v => Number.isFinite(v), c = r.chart;
+  const ok = c && Array.isArray(c.series) && c.series.length <= 4 && Array.isArray(c.rows) && c.rows.every(x => t(x.label) && Array.isArray(x.values) && x.values.length === c.series.length && x.values.every(num));
+  return { headline: t(r.headline), verdict: t(r.verdict), about: t(r.about), next: t(r.next), learned: Array.isArray(r.learned) ? r.learned.filter(t) : [],
+    chart: ok ? { series: c.series.map(String), max: num(c.max) && c.max > 0 ? c.max : 100, note: t(c.note), rows: c.rows.map(x => ({ label: x.label, values: x.values, range: Array.isArray(x.range) && x.range.length === x.values.length && x.range.every(p => Array.isArray(p) && p.length === 2 && p.every(num)) ? x.range : null })) } : null };
+}
 function recordData(found) {
   const runs = [], bad = [];
   for (const [p, r] of found) {
     if (!r || !r.repo || !r.name || !['passed', 'failed', 'running', 'stopped'].includes(r.state) || !Date.parse(r.start)) { bad.push(p); continue; }
     const int = v => Number.isInteger(v) ? v : null;
-    runs.push({ id: 'rec-' + p.slice(5, -5), item: `${r.repo}/${r.name}`, kind: 'test', state: r.state, repo: String(r.repo).split('/').pop(), name: String(r.name), start: r.start, end: r.end, where: r.where && String(r.where), detail: r.detail && String(r.detail), commit: r.commit && String(r.commit), passed: int(r.passed), total: int(r.total), url: `https://github.com/${OWNER}/${RECORDS}/blob/main/${p}` });
+    runs.push({ id: 'rec-' + p.slice(5, -5), item: `${r.repo}/${r.name}`, kind: 'test', state: r.state, repo: String(r.repo).split('/').pop(), name: String(r.name), start: r.start, end: r.end, where: r.where && String(r.where), detail: r.detail && String(r.detail), commit: r.commit && String(r.commit), passed: int(r.passed), total: int(r.total), ...findingData(r), url: `https://github.com/${OWNER}/${RECORDS}/blob/main/${p}` });
   }
   return { runs, bad };
 }

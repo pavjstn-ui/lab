@@ -33,3 +33,11 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;col
 @media(max-width:680px){header{flex-wrap:wrap;gap:0 12px;padding:6px 14px 0}nav{order:3;width:100%;margin:0 0 0 -10px}nav a{padding:10px 10px 9px}input{flex:1;width:auto}main{padding:20px 14px 60px}h1{font-size:23px}#problems{padding-inline:14px}.lane{grid-template-columns:92px minmax(0,1fr);gap:8px;font-size:14px}.act{padding:10px 12px}.bins{gap:1px}.bin b{display:none}
 .row{grid-template-columns:minmax(0,1fr) auto;padding:11px 14px}.row strong{grid-column:1/-1;grid-row:1}.row .why{grid-column:1/-1}thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 14px;border-top:1px solid var(--line)}td{display:block;border:0;padding:0}.facts{grid-template-columns:minmax(0,1fr);gap:0}.facts dd{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* findings */
+.find{display:grid;gap:4px;padding:18px}.find strong{font-size:20px;line-height:1.3;font-weight:650;text-wrap:balance}.find:hover{background:var(--hover)}
+.chart{padding:18px;margin-top:20px}.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:6px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:7px}.grp{padding:14px 0 10px;border-top:1px solid var(--line)}.grp h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.line{display:grid;grid-template-columns:200px minmax(0,1fr) 48px;gap:14px;align-items:center;min-height:26px}.who{color:var(--dim)}.track{height:14px;background:light-dark(#eef0f4,#20242d);border-radius:2px}.track i{display:block;height:100%;min-width:2px;border-radius:2px}.line b{text-align:right;font-weight:600}
+.s0{background:var(--off)}.s1{background:var(--link)}.s2{background:light-dark(#b4540a,#f0a35e)}.s3{background:var(--ok)}
+.facts-list{margin:0;padding:16px 18px}ul.facts-list{padding-left:36px;display:grid;gap:8px}.facts-list,.facts-list li{max-width:none}
+@media(max-width:680px){.key{display:none}.line{grid-template-columns:minmax(0,1fr) 44px;gap:2px 10px;padding-bottom:6px}.who{grid-column:1/-1;font-size:14px}}

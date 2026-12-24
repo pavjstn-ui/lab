@@ -22,7 +22,7 @@ const ago = s => { const m = (Date.now() - (+s || T(s))) / 6e4; return m < 1 ? '
 const full = s => s ? new Date(s).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 const took = r => { if (!r.end) return ''; const s = Math.max(0, Math.round((T(r.end) - T(r.start)) / 1e3)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${s / 3600 | 0} h ${Math.round(s % 3600 / 60)} min`; };
 const n = (c, one, many = one + 's') => `${c} ${c === 1 ? one : many}`;
-const st = s => E('span', { class: `st ${s}` }, WORD[s]);
+const st = (s, word) => E('span', { class: `st ${s}` }, word || WORD[s]);
 const bad = r => r.state === 'failed' || r.state === 'lost';
 const real = r => r.kind !== 'job';
 const repoUrl = r => `#/repo/${encodeURIComponent(r)}`;
@@ -32,8 +32,18 @@ const hit = (...t) => query().split(/\s+/).every(w => t.join(' ').toLowerCase().
 /* The newest run of each thing decides whether it still needs you. Runs arrive newest first. */
 const latest = () => { const m = new Map(); for (const r of S.runs) if (!m.has(r.item)) m.set(r.item, r); return [...m.values()]; };
 const score = r => r.total != null ? `${r.passed} of ${r.total}` : '';
-const runRow = r => E('a', { class: 'row', href: `#/run/${encodeURIComponent(r.id)}` }, st(r.state), E('strong', {}, r.name, E('span', { class: 'dim', style: { fontWeight: 400 } }, `  ${r.repo}`)),
+const runRow = r => E('a', { class: 'row', href: `#/run/${encodeURIComponent(r.id)}` }, st(r.state, r.verdict), E('strong', {}, r.name, E('span', { class: 'dim', style: { fontWeight: 400 } }, `  ${r.repo}`)),
   E('span', { class: 't', title: full(r.start) }, [score(r), ago(r.start)].filter(Boolean).join(', ')), r.detail && bad(r) ? E('span', { class: 'why' }, r.detail) : null);
+/* A finding is drawn from the numbers in the record: before, after and any comparison, with the spread between runs. */
+const pct = v => `${Math.round(v)}%`;
+function finding(r) {
+  const c = r.chart, max = c?.max || 100;
+  return [c ? E('div', { class: 'box chart' }, E('div', { class: 'key' }, c.series.map((s, i) => E('span', {}, E('i', { class: `s${i}` }), s))),
+    c.rows.map(x => E('div', { class: 'grp' }, E('h3', {}, x.label), x.values.map((v, i) => E('div', { class: 'line' }, E('span', { class: 'who' }, c.series[i]), E('span', { class: 'track', title: x.range?.[i] ? `Lowest ${pct(x.range[i][0])}, highest ${pct(x.range[i][1])}` : null }, E('i', { class: `s${i}`, style: { width: `${v / max * 100}%` } })), E('b', {}, pct(v)))))),
+    c.note ? E('p', { class: 'dim' }, c.note) : null) : null,
+    r.learned.length ? [head('What this teaches'), E('ul', { class: 'box facts-list' }, r.learned.map(t => E('li', {}, t)))] : null,
+    r.next ? [head('What comes next'), E('p', { class: 'box facts-list' }, r.next)] : null].flat();
+}
 const list = (rows, none) => E('div', { class: 'box' }, rows.length ? rows : none);
 const empty = (b, ...t) => E('div', { class: 'empty' }, E('b', {}, b), ...t);
 const head = (t, ...x) => E('div', { class: 'head' }, E('h2', {}, t), ...x);
@@ -63,10 +73,12 @@ const why = i => i.blocked ? (typeof i.blocked === 'string' ? i.blocked : 'Block
 const queueRow = (i, k) => E('a', { class: 'row', href: repoUrl(i.repo) }, E('span', { class: 't' }, k == null ? i.where : `${k + 1}. ${i.where}`), E('strong', {}, i.name, E('span', { class: 'dim', style: { fontWeight: 400 } }, `  ${i.repo}`)), E('span', { class: 't' }, k == null ? 'Switched off' : why(i)));
 
 function overview() {
-  const now = latest(), run = S.runs.filter(r => r.state === 'running'), need = now.filter(bad), nb = S.repos.reduce((a, r) => [a[0] + r.notebooks[0], a[1] + r.notebooks[1]], [0, 0]);
+  const now = latest(), found = S.runs.find(r => r.headline), run = S.runs.filter(r => r.state === 'running'), need = now.filter(bad), nb = S.repos.reduce((a, r) => [a[0] + r.notebooks[0], a[1] + r.notebooks[1]], [0, 0]);
   const tested = new Set(S.runs.filter(real).map(r => r.repo)), live = S.repos.filter(r => !r.archived);
   return [E('h1', {}, `${run.length ? n(run.length, 'run') + ' in progress' : 'Nothing is running'}, ${S.waiting.length ? S.waiting.length + ' waiting' : 'nothing is queued'}, ${need.length ? n(need.length, 'thing') + (need.length === 1 ? ' needs' : ' need') + ' fixing' : 'nothing is broken'}.`),
     E('p', { class: 'sub' }, `${nb[0]} of ${n(nb[1], 'notebook')} have run. ${live.filter(r => tested.has(r.name)).length} of ${n(live.length, 'repo')} have a recorded test.`),
+    found ? head('Newest finding', E('a', { class: 'more', href: `#/run/${encodeURIComponent(found.id)}` }, 'See the numbers')) : null,
+    found ? E('a', { class: 'box find', href: `#/run/${encodeURIComponent(found.id)}` }, E('strong', {}, found.headline), E('span', { class: 'dim' }, `${found.name}, ${found.repo}, ${ago(found.start)}`)) : null,
     run.length ? [head('Running now'), list(run.map(runRow))] : null,
     head('Activity', seg('Period', [['24h', '24 hours'], ['7d', '7 days'], ['30d', '30 days']], span, v => span = v)), activity(),
     E('div', { class: 'cols' },
@@ -146,9 +158,9 @@ function repo(name) {
 function run(id) {
   const r = S.runs.find(x => x.id === id); if (!r) return [empty('This run is no longer listed.', E('a', { href: '#/runs' }, 'See all runs'))];
   const other = S.runs.filter(x => x.item === r.item && x !== r), row = (k, v) => v ? [E('dt', {}, k), E('dd', {}, v)] : [];
-  return [E('p', { class: 'crumb' }, E('a', { href: repoUrl(r.repo) }, r.repo)), E('h1', {}, r.name),
+  return [E('p', { class: 'crumb' }, E('a', { href: repoUrl(r.repo) }, r.repo)), E('h1', {}, r.headline || r.name), r.headline ? E('p', { class: 'sub' }, `${r.name}. ${r.about || ''}`) : null, r.headline ? finding(r) : null,
     E('div', { class: 'btns' }, r.page ? E('a', { class: 'btn go', href: `#/result/${encodeURIComponent(r.id)}` }, 'Open the result page') : null, r.state === 'running' && r.id.startsWith('gh-') ? E('button', { type: 'button', class: 'btn', on: async e => { e.currentTarget.disabled = true; try { await Data.stop(r); say('Stop sent. GitHub ends the run within a minute.'); setTimeout(refresh, 6e3); } catch (x) { say(x.message, true); } } }, 'Stop this run') : null, E('a', { class: 'btn', href: r.url, target: '_blank', rel: 'noopener' }, 'Open on GitHub')),
-    E('dl', { class: 'box facts', style: { marginTop: '22px' } }, row('Result', st(r.state)), row('Checks passed', score(r)), row('Kind', KIND[r.kind]), row('Started', full(r.start)), row('Took', took(r)), row('Ran on', r.where), row('File', r.path), row('Version', r.commit && r.commit.slice(0, 7))),
+    E('dl', { class: 'box facts', style: { marginTop: '22px' } }, row('Result', st(r.state, r.verdict)), row('Checks passed', score(r)), row('Kind', KIND[r.kind]), row('Started', full(r.start)), row('Took', took(r)), row('Ran on', r.where), row('File', r.path), row('Version', r.commit && r.commit.slice(0, 7))),
     r.detail ? [head(bad(r) ? 'What went wrong' : 'Details'), E('div', { class: 'box' }, r.kind === 'notebook' ? E('pre', {}, r.detail) : E('p', { class: 'empty', style: { color: 'inherit' } }, r.detail))] : null,
     other.length ? [head('Other runs of this'), list(other.slice(0, 30).map(runRow))] : null].flat();
 }
