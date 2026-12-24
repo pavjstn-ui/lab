@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Result</title><script>
+// Result pages bring their own scripts. They only ever run inside a sealed frame, which has no access to the key.
+if (self.origin === 'null' && parent !== self) {
+  addEventListener('message', e => { if (e.source !== parent || typeof e.data !== 'string') return; document.open(); document.write(e.data); document.close(); }, { once: true });
+  parent.postMessage('ready', '*');
+}
+</script>
